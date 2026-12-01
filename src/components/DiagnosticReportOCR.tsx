@@ -47,7 +47,10 @@ interface ObservationDefinition {
   id: string;
   title?: string;
   code?: { code: string; display?: string };
-  component?: { code: { code: string; display?: string } }[];
+  component?: {
+    code: { code: string; display?: string };
+    permitted_unit?: { code: string } | null;
+  }[];
   permitted_unit?: {
     code: string;
     display?: string;
@@ -246,6 +249,9 @@ export default function DiagnosticReportOCR({
               ? "check_this"
               : "autofilled";
           if (val.componentCode) {
+            const defaultUnit =
+              def?.component?.find((c) => c.code.code === val.componentCode)
+                ?.permitted_unit?.code ?? "";
             steps.push({
               apply: () =>
                 handleComponentValueChange(
@@ -253,7 +259,7 @@ export default function DiagnosticReportOCR({
                   0,
                   val.componentCode!,
                   val.value,
-                  val.unit || "",
+                  val.unit || defaultUnit,
                 ),
               highlight: () => {
                 if (!def) return;
@@ -296,24 +302,27 @@ export default function DiagnosticReportOCR({
     ],
   );
 
-  const runFillAnimation = useCallback((steps: FillStep[]) => {
-    clearFillTimeouts();
+  const runFillAnimation = useCallback(
+    (steps: FillStep[]) => {
+      clearFillTimeouts();
 
-    if (steps.length === 0) {
-      setStatus("success");
-      return;
-    }
+      if (steps.length === 0) {
+        setStatus("success");
+        return;
+      }
 
-    setStatus("filling");
-    steps.forEach((step, index) => {
-      const timeoutId = setTimeout(() => {
-        step.apply();
-        requestAnimationFrame(() => step.highlight());
-        if (index === steps.length - 1) setStatus("success");
-      }, index * fillDelayMs);
-      fillTimeoutsRef.current.push(timeoutId);
-    });
-  }, [fillDelayMs]);
+      setStatus("filling");
+      steps.forEach((step, index) => {
+        const timeoutId = setTimeout(() => {
+          step.apply();
+          requestAnimationFrame(() => step.highlight());
+          if (index === steps.length - 1) setStatus("success");
+        }, index * fillDelayMs);
+        fillTimeoutsRef.current.push(timeoutId);
+      });
+    },
+    [fillDelayMs],
+  );
 
   const appendFiles = useCallback(
     (files: File[]) => {

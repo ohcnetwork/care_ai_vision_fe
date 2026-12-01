@@ -184,7 +184,9 @@ export function findLabObservationElement(
     const compLabel =
       candidates.find((label) => label.textContent?.trim() === name) ??
       candidates.find((label) => (label.textContent || "").includes(name));
-    if (compLabel?.parentElement) scope = compLabel.parentElement;
+    const componentField = compLabel?.nextElementSibling;
+    if (!componentField) return null;
+    scope = componentField;
   }
 
   return kind === "unit"
